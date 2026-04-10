@@ -1,112 +1,168 @@
 import java.util.*;
 
-// Transaction class
-class Transaction {
+// Trade class
+class Trade {
     String id;
-    double fee;
-    String timestamp; // HH:MM
+    int volume;
 
-    Transaction(String id, double fee, String timestamp) {
+    Trade(String id, int volume) {
         this.id = id;
-        this.fee = fee;
-        this.timestamp = timestamp;
+        this.volume = volume;
     }
 }
 
 public class Assignment3and4 {
 
-    // 🔵 Bubble Sort (by fee)
-    static void bubbleSort(ArrayList<Transaction> arr) {
-        int n = arr.size();
-        int passes = 0, swaps = 0;
+    // 🔵 Merge Sort (Ascending - Stable)
+    static void mergeSort(Trade[] arr, int left, int right) {
+        if (left < right) {
+            int mid = (left + right) / 2;
 
-        for (int i = 0; i < n - 1; i++) {
-            boolean swapped = false;
-            passes++;
+            mergeSort(arr, left, mid);
+            mergeSort(arr, mid + 1, right);
 
-            for (int j = 0; j < n - i - 1; j++) {
-                if (arr.get(j).fee > arr.get(j + 1).fee) {
-                    // swap
-                    Transaction temp = arr.get(j);
-                    arr.set(j, arr.get(j + 1));
-                    arr.set(j + 1, temp);
-                    swaps++;
-                    swapped = true;
-                }
-            }
-
-            if (!swapped) break; // early termination
-        }
-
-        System.out.println("\nBubble Sort -> Passes: " + passes + ", Swaps: " + swaps);
-    }
-
-    // 🟢 Comparison (fee + timestamp)
-    static boolean compare(Transaction a, Transaction b) {
-        if (a.fee == b.fee)
-            return a.timestamp.compareTo(b.timestamp) < 0;
-        return a.fee < b.fee;
-    }
-
-    // 🟢 Insertion Sort (fee + timestamp)
-    static void insertionSort(ArrayList<Transaction> arr) {
-        int n = arr.size();
-
-        for (int i = 1; i < n; i++) {
-            Transaction key = arr.get(i);
-            int j = i - 1;
-
-            while (j >= 0 && compare(key, arr.get(j))) {
-                arr.set(j + 1, arr.get(j)); // shift
-                j--;
-            }
-            arr.set(j + 1, key);
+            merge(arr, left, mid, right);
         }
     }
 
-    // 🔴 Outlier Detection
-    static void detectOutliers(ArrayList<Transaction> arr) {
-        System.out.println("\nHigh-fee outliers (>50):");
-        boolean found = false;
+    static void merge(Trade[] arr, int left, int mid, int right) {
+        int n1 = mid - left + 1;
+        int n2 = right - mid;
 
-        for (Transaction t : arr) {
-            if (t.fee > 50) {
-                System.out.println(t.id + " fee=" + t.fee);
-                found = true;
+        Trade[] L = new Trade[n1];
+        Trade[] R = new Trade[n2];
+
+        for (int i = 0; i < n1; i++)
+            L[i] = arr[left + i];
+
+        for (int j = 0; j < n2; j++)
+            R[j] = arr[mid + 1 + j];
+
+        int i = 0, j = 0, k = left;
+
+        while (i < n1 && j < n2) {
+            if (L[i].volume <= R[j].volume) { // stable
+                arr[k++] = L[i++];
+            } else {
+                arr[k++] = R[j++];
             }
         }
 
-        if (!found)
-            System.out.println("None");
+        while (i < n1)
+            arr[k++] = L[i++];
+
+        while (j < n2)
+            arr[k++] = R[j++];
     }
 
-    // 🧪 Main Method
+    // 🟢 Quick Sort (Descending)
+    static void quickSort(Trade[] arr, int low, int high) {
+        if (low < high) {
+            int pi = partition(arr, low, high);
+
+            quickSort(arr, low, pi - 1);
+            quickSort(arr, pi + 1, high);
+        }
+    }
+
+    static int partition(Trade[] arr, int low, int high) {
+        int pivot = arr[high].volume; // Lomuto pivot
+        int i = low - 1;
+
+        for (int j = low; j < high; j++) {
+            if (arr[j].volume >= pivot) { // DESC
+                i++;
+                Trade temp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = temp;
+            }
+        }
+
+        Trade temp = arr[i + 1];
+        arr[i + 1] = arr[high];
+        arr[high] = temp;
+
+        return i + 1;
+    }
+
+    // 🟡 Merge Two Sorted Arrays (Ascending)
+    static Trade[] mergeTwoSorted(Trade[] a, Trade[] b) {
+        int i = 0, j = 0, k = 0;
+        Trade[] result = new Trade[a.length + b.length];
+
+        while (i < a.length && j < b.length) {
+            if (a[i].volume <= b[j].volume) {
+                result[k++] = a[i++];
+            } else {
+                result[k++] = b[j++];
+            }
+        }
+
+        while (i < a.length)
+            result[k++] = a[i++];
+
+        while (j < b.length)
+            result[k++] = b[j++];
+
+        return result;
+    }
+
+    // 🔴 Total Volume Calculation
+    static int totalVolume(Trade[] arr) {
+        int sum = 0;
+        for (Trade t : arr)
+            sum += t.volume;
+        return sum;
+    }
+
+    // 🧪 Main
     public static void main(String[] args) {
 
-        ArrayList<Transaction> transactions = new ArrayList<>();
-        transactions.add(new Transaction("id1", 10.5, "10:00"));
-        transactions.add(new Transaction("id2", 25.0, "09:30"));
-        transactions.add(new Transaction("id3", 5.0, "10:15"));
+        Trade[] trades = {
+                new Trade("trade3", 500),
+                new Trade("trade1", 100),
+                new Trade("trade2", 300)
+        };
 
-        // -------- Bubble Sort --------
-        ArrayList<Transaction> bubbleArr = new ArrayList<>(transactions);
-        bubbleSort(bubbleArr);
+        // -------- Merge Sort (Ascending) --------
+        Trade[] mergeArr = trades.clone();
+        mergeSort(mergeArr, 0, mergeArr.length - 1);
 
-        System.out.print("Bubble Sorted (fee): ");
-        for (Transaction t : bubbleArr)
-            System.out.print(t.id + ":" + t.fee + " ");
+        System.out.print("Merge Sort (Ascending): ");
+        for (Trade t : mergeArr)
+            System.out.print(t.id + ":" + t.volume + " ");
         System.out.println();
 
-        // -------- Insertion Sort --------
-        ArrayList<Transaction> insertionArr = new ArrayList<>(transactions);
-        insertionSort(insertionArr);
+        // -------- Quick Sort (Descending) --------
+        Trade[] quickArr = trades.clone();
+        quickSort(quickArr, 0, quickArr.length - 1);
 
-        System.out.print("\nInsertion Sorted (fee+timestamp): ");
-        for (Transaction t : insertionArr)
-            System.out.print(t.id + ":" + t.fee + "@" + t.timestamp + " ");
+        System.out.print("\nQuick Sort (Descending): ");
+        for (Trade t : quickArr)
+            System.out.print(t.id + ":" + t.volume + " ");
         System.out.println();
 
-        // -------- Outlier Detection --------
-        detectOutliers(transactions);
+        // -------- Merge Two Sorted Lists --------
+        Trade[] morning = {
+                new Trade("m1", 100),
+                new Trade("m2", 300)
+        };
+
+        Trade[] afternoon = {
+                new Trade("a1", 200),
+                new Trade("a2", 400)
+        };
+
+        // assume already sorted ascending
+        Trade[] merged = mergeTwoSorted(morning, afternoon);
+
+        System.out.print("\nMerged Trades: ");
+        for (Trade t : merged)
+            System.out.print(t.id + ":" + t.volume + " ");
+        System.out.println();
+
+        // -------- Total Volume --------
+        int total = totalVolume(merged);
+        System.out.println("\nTotal Volume: " + total);
     }
 }
