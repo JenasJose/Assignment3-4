@@ -1,112 +1,145 @@
 import java.util.*;
 
-// Transaction class
-class Transaction {
-    String id;
-    double fee;
-    String timestamp; // HH:MM
+// Asset class
+class Asset {
+    String name;
+    double returnRate;
+    double volatility;
 
-    Transaction(String id, double fee, String timestamp) {
-        this.id = id;
-        this.fee = fee;
-        this.timestamp = timestamp;
+    Asset(String name, double returnRate, double volatility) {
+        this.name = name;
+        this.returnRate = returnRate;
+        this.volatility = volatility;
     }
 }
 
 public class Assignment3and4 {
 
-    // 🔵 Bubble Sort (by fee)
-    static void bubbleSort(ArrayList<Transaction> arr) {
-        int n = arr.size();
-        int passes = 0, swaps = 0;
+    // 🔵 Merge Sort (Ascending by returnRate - Stable)
+    static void mergeSort(Asset[] arr, int left, int right) {
+        if (left < right) {
+            int mid = (left + right) / 2;
 
-        for (int i = 0; i < n - 1; i++) {
-            boolean swapped = false;
-            passes++;
+            mergeSort(arr, left, mid);
+            mergeSort(arr, mid + 1, right);
 
-            for (int j = 0; j < n - i - 1; j++) {
-                if (arr.get(j).fee > arr.get(j + 1).fee) {
-                    // swap
-                    Transaction temp = arr.get(j);
-                    arr.set(j, arr.get(j + 1));
-                    arr.set(j + 1, temp);
-                    swaps++;
-                    swapped = true;
-                }
-            }
-
-            if (!swapped) break; // early termination
-        }
-
-        System.out.println("\nBubble Sort -> Passes: " + passes + ", Swaps: " + swaps);
-    }
-
-    // 🟢 Comparison (fee + timestamp)
-    static boolean compare(Transaction a, Transaction b) {
-        if (a.fee == b.fee)
-            return a.timestamp.compareTo(b.timestamp) < 0;
-        return a.fee < b.fee;
-    }
-
-    // 🟢 Insertion Sort (fee + timestamp)
-    static void insertionSort(ArrayList<Transaction> arr) {
-        int n = arr.size();
-
-        for (int i = 1; i < n; i++) {
-            Transaction key = arr.get(i);
-            int j = i - 1;
-
-            while (j >= 0 && compare(key, arr.get(j))) {
-                arr.set(j + 1, arr.get(j)); // shift
-                j--;
-            }
-            arr.set(j + 1, key);
+            merge(arr, left, mid, right);
         }
     }
 
-    // 🔴 Outlier Detection
-    static void detectOutliers(ArrayList<Transaction> arr) {
-        System.out.println("\nHigh-fee outliers (>50):");
-        boolean found = false;
+    static void merge(Asset[] arr, int left, int mid, int right) {
+        int n1 = mid - left + 1;
+        int n2 = right - mid;
 
-        for (Transaction t : arr) {
-            if (t.fee > 50) {
-                System.out.println(t.id + " fee=" + t.fee);
-                found = true;
+        Asset[] L = new Asset[n1];
+        Asset[] R = new Asset[n2];
+
+        for (int i = 0; i < n1; i++)
+            L[i] = arr[left + i];
+
+        for (int j = 0; j < n2; j++)
+            R[j] = arr[mid + 1 + j];
+
+        int i = 0, j = 0, k = left;
+
+        // Stable merge
+        while (i < n1 && j < n2) {
+            if (L[i].returnRate <= R[j].returnRate) {
+                arr[k++] = L[i++];
+            } else {
+                arr[k++] = R[j++];
             }
         }
 
-        if (!found)
-            System.out.println("None");
+        while (i < n1)
+            arr[k++] = L[i++];
+
+        while (j < n2)
+            arr[k++] = R[j++];
     }
 
-    // 🧪 Main Method
+    // 🟢 Quick Sort (DESC returnRate + ASC volatility)
+    static void quickSort(Asset[] arr, int low, int high) {
+        if (low < high) {
+            int pi = partition(arr, low, high);
+
+            quickSort(arr, low, pi - 1);
+            quickSort(arr, pi + 1, high);
+        }
+    }
+
+    // 🟢 Median-of-3 pivot selection
+    static int medianOfThree(Asset[] arr, int low, int high) {
+        int mid = (low + high) / 2;
+
+        double a = arr[low].returnRate;
+        double b = arr[mid].returnRate;
+        double c = arr[high].returnRate;
+
+        if ((a > b && a < c) || (a < b && a > c)) return low;
+        else if ((b > a && b < c) || (b < a && b > c)) return mid;
+        else return high;
+    }
+
+    static int partition(Asset[] arr, int low, int high) {
+        int pivotIndex = medianOfThree(arr, low, high);
+
+        // swap pivot to end
+        Asset temp = arr[pivotIndex];
+        arr[pivotIndex] = arr[high];
+        arr[high] = temp;
+
+        Asset pivot = arr[high];
+        int i = low - 1;
+
+        for (int j = low; j < high; j++) {
+            if (compare(arr[j], pivot)) {
+                i++;
+                Asset t = arr[i];
+                arr[i] = arr[j];
+                arr[j] = t;
+            }
+        }
+
+        Asset t = arr[i + 1];
+        arr[i + 1] = arr[high];
+        arr[high] = t;
+
+        return i + 1;
+    }
+
+    // Comparator: DESC returnRate + ASC volatility
+    static boolean compare(Asset a, Asset b) {
+        if (a.returnRate == b.returnRate)
+            return a.volatility < b.volatility; // lower volatility first
+        return a.returnRate > b.returnRate; // higher return first
+    }
+
+    // 🧪 Main
     public static void main(String[] args) {
 
-        ArrayList<Transaction> transactions = new ArrayList<>();
-        transactions.add(new Transaction("id1", 10.5, "10:00"));
-        transactions.add(new Transaction("id2", 25.0, "09:30"));
-        transactions.add(new Transaction("id3", 5.0, "10:15"));
+        Asset[] assets = {
+                new Asset("AAPL", 12, 5),
+                new Asset("TSLA", 8, 9),
+                new Asset("GOOG", 15, 4)
+        };
 
-        // -------- Bubble Sort --------
-        ArrayList<Transaction> bubbleArr = new ArrayList<>(transactions);
-        bubbleSort(bubbleArr);
+        // -------- Merge Sort --------
+        Asset[] mergeArr = assets.clone();
+        mergeSort(mergeArr, 0, mergeArr.length - 1);
 
-        System.out.print("Bubble Sorted (fee): ");
-        for (Transaction t : bubbleArr)
-            System.out.print(t.id + ":" + t.fee + " ");
+        System.out.print("Merge Sort (Ascending return): ");
+        for (Asset a : mergeArr)
+            System.out.print(a.name + ":" + a.returnRate + "% ");
         System.out.println();
 
-        // -------- Insertion Sort --------
-        ArrayList<Transaction> insertionArr = new ArrayList<>(transactions);
-        insertionSort(insertionArr);
+        // -------- Quick Sort --------
+        Asset[] quickArr = assets.clone();
+        quickSort(quickArr, 0, quickArr.length - 1);
 
-        System.out.print("\nInsertion Sorted (fee+timestamp): ");
-        for (Transaction t : insertionArr)
-            System.out.print(t.id + ":" + t.fee + "@" + t.timestamp + " ");
+        System.out.print("\nQuick Sort (DESC return + ASC volatility): ");
+        for (Asset a : quickArr)
+            System.out.print(a.name + ":" + a.returnRate + "% ");
         System.out.println();
-
-        // -------- Outlier Detection --------
-        detectOutliers(transactions);
     }
 }
